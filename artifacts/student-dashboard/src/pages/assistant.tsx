@@ -3,7 +3,7 @@ import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, RadarChart, Radar,
   PolarGrid, PolarAngleAxis, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from "recharts";
-import { Send, Bot, User, Sparkles } from "lucide-react";
+import { Send, Bot, User, MessageCircle } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
@@ -22,48 +22,41 @@ interface Message {
 const COLORS = ["hsl(172,66%,25%)", "hsl(35,92%,55%)", "hsl(200,40%,40%)", "hsl(330,60%,50%)", "hsl(280,50%,40%)"];
 
 const SUGGESTED_PROMPTS = [
-  "What are Chayma's strongest and weakest subjects?",
-  "Generate a chart of completion rates by subject",
-  "Predict Chayma's progress for the next semester",
-  "Show weekly exercise activity as a chart",
-  "What time of day does Chayma study most?",
-  "Give tips to improve performance in Mathematics",
+  { text: "Is Chayma doing well overall?", tag: "Overview" },
+  { text: "Which subjects does Chayma struggle with most?", tag: "Subjects" },
+  { text: "How much does Chayma study each day?", tag: "Habits" },
+  { text: "Is Chayma improving or falling behind?", tag: "Trends" },
+  { text: "What can I do at home to help Chayma?", tag: "Tips" },
+  { text: "Show me a chart of subject performance", tag: "Chart" },
 ];
 
 function ChartRenderer({ chart }: { chart: NonNullable<Message["chart"]> }) {
   const chartData = chart.data.map(d => ({ name: d.label, value: d.value, secondary: d.secondary }));
-
   return (
-    <div className="mt-3 bg-background border border-border rounded-lg p-4">
+    <div className="mt-3 bg-background border border-border rounded-xl p-4">
       <p className="text-sm font-semibold text-foreground mb-3">{chart.title}</p>
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={200}>
         {chart.type === "bar" ? (
           <BarChart data={chartData} margin={{ left: -20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-            <YAxis tick={{ fontSize: 10 }} label={chart.y_label ? { value: chart.y_label, angle: -90, position: "insideLeft", fontSize: 10 } : undefined} />
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
             <Bar dataKey="value" radius={[4, 4, 0, 0]}>
               {chartData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
             </Bar>
-            {chartData.some(d => d.secondary != null) && (
-              <Bar dataKey="secondary" radius={[4, 4, 0, 0]} fill="hsl(var(--chart-2))" />
-            )}
           </BarChart>
         ) : chart.type === "line" ? (
           <LineChart data={chartData} margin={{ left: -20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-            <YAxis tick={{ fontSize: 10 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-            <Line type="monotone" dataKey="value" stroke="hsl(var(--chart-1))" strokeWidth={2} dot={{ r: 3 }} />
-            {chartData.some(d => d.secondary != null) && (
-              <Line type="monotone" dataKey="secondary" stroke="hsl(var(--chart-2))" strokeWidth={2} dot={{ r: 3 }} />
-            )}
+            <Line type="monotone" dataKey="value" stroke="hsl(172,66%,25%)" strokeWidth={2} dot={{ r: 3 }} />
           </LineChart>
         ) : chart.type === "pie" ? (
           <PieChart>
-            <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3}>
+            <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={72} paddingAngle={3}>
               {chartData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
             </Pie>
             <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
@@ -73,7 +66,7 @@ function ChartRenderer({ chart }: { chart: NonNullable<Message["chart"]> }) {
           <RadarChart data={chartData}>
             <PolarGrid stroke="hsl(var(--border))" />
             <PolarAngleAxis dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-            <Radar dataKey="value" stroke="hsl(var(--chart-1))" fill="hsl(var(--chart-1))" fillOpacity={0.3} strokeWidth={2} />
+            <Radar dataKey="value" stroke="hsl(172,66%,25%)" fill="hsl(172,66%,25%)" fillOpacity={0.3} strokeWidth={2} />
             <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
           </RadarChart>
         )}
@@ -84,13 +77,10 @@ function ChartRenderer({ chart }: { chart: NonNullable<Message["chart"]> }) {
 
 function TypingIndicator() {
   return (
-    <div className="flex items-center gap-1.5 px-3 py-2">
+    <div className="flex gap-1.5 px-3 py-2.5 items-center">
       {[0, 1, 2].map(i => (
-        <div
-          key={i}
-          className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce"
-          style={{ animationDelay: `${i * 0.15}s` }}
-        />
+        <div key={i} className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce"
+          style={{ animationDelay: `${i * 0.15}s` }} />
       ))}
     </div>
   );
@@ -100,8 +90,8 @@ export default function Assistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const mutation = useAiChat();
+  const isEmpty = messages.length === 0;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -109,55 +99,33 @@ export default function Assistant() {
 
   const sendMessage = (text: string) => {
     if (!text.trim() || mutation.isPending) return;
-    const userMessage: Message = { role: "user", content: text.trim() };
-    const newMessages = [...messages, userMessage];
+    const userMsg: Message = { role: "user", content: text.trim() };
+    const newMessages = [...messages, userMsg];
     setMessages(newMessages);
     setInput("");
 
     mutation.mutate(
+      { data: { message: text.trim(), history: newMessages.slice(0, -1).map(m => ({ role: m.role, content: m.content })) } },
       {
-        data: {
-          message: text.trim(),
-          history: newMessages.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
-        },
-      },
-      {
-        onSuccess: (reply) => {
-          setMessages(prev => [
-            ...prev,
-            { role: "assistant", content: reply.message, chart: reply.chart },
-          ]);
-        },
-        onError: () => {
-          setMessages(prev => [
-            ...prev,
-            { role: "assistant", content: "Sorry, I encountered an error. Please try again.", chart: null },
-          ]);
-        },
+        onSuccess: (reply) => setMessages(prev => [...prev, { role: "assistant", content: reply.message, chart: reply.chart }]),
+        onError: () => setMessages(prev => [...prev, { role: "assistant", content: "I had trouble answering that. Please try again.", chart: null }]),
       }
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    sendMessage(input);
-  };
-
-  const isEmpty = messages.length === 0;
-
   return (
-    <div className="flex flex-col h-full max-h-screen">
+    <div className="flex flex-col h-full">
       {/* Header */}
       <div className="px-6 py-4 border-b border-border bg-card flex-shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
             <Bot className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="font-semibold text-foreground">Analytics Assistant</h1>
-            <p className="text-xs text-muted-foreground">Ask about Chayma's learning data</p>
+            <h1 className="font-semibold text-foreground">Parent Assistant</h1>
+            <p className="text-xs text-muted-foreground">Ask anything about Chayma's learning — plain answers, no jargon</p>
           </div>
-          <div className="ml-auto flex items-center gap-1.5 text-xs text-green-600 bg-green-50 px-2.5 py-1 rounded-full">
+          <div className="ml-auto hidden sm:flex items-center gap-1.5 text-xs text-green-600 bg-green-50 px-2.5 py-1 rounded-full border border-green-200">
             <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
             AI Powered
           </div>
@@ -165,27 +133,27 @@ export default function Assistant() {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
+      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
         {isEmpty && (
-          <div className="flex flex-col items-center justify-center h-full text-center space-y-6 py-12">
+          <div className="flex flex-col items-center justify-center h-full text-center space-y-6 py-8">
             <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Sparkles className="w-8 h-8 text-primary" />
+              <MessageCircle className="w-8 h-8 text-primary" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Ask anything about Chayma</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                I can analyze performance, generate charts, predict progress, and provide learning recommendations.
+              <h2 className="text-lg font-semibold text-foreground">How can I help you understand Chayma's progress?</h2>
+              <p className="text-sm text-muted-foreground mt-1.5 max-w-md">
+                Ask me anything — I'll give you clear, simple answers based on Chayma's real learning data.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-xl">
-              {SUGGESTED_PROMPTS.map((prompt) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl">
+              {SUGGESTED_PROMPTS.map(({ text, tag }) => (
                 <button
-                  key={prompt}
-                  data-testid={`prompt-${prompt.slice(0, 20).replace(/\s/g, "-").toLowerCase()}`}
-                  className="text-left text-sm px-4 py-3 rounded-xl border border-border bg-card hover:bg-muted hover:border-primary/30 transition-all duration-150 text-foreground"
-                  onClick={() => sendMessage(prompt)}
+                  key={text}
+                  className="text-left px-4 py-3 rounded-xl border border-border bg-card hover:bg-muted hover:border-primary/30 transition-all duration-150 group"
+                  onClick={() => sendMessage(text)}
                 >
-                  {prompt}
+                  <span className="text-xs font-medium text-primary group-hover:text-primary mb-1 block">{tag}</span>
+                  <span className="text-sm text-foreground">{text}</span>
                 </button>
               ))}
             </div>
@@ -193,13 +161,13 @@ export default function Assistant() {
         )}
 
         {messages.map((msg, i) => (
-          <div key={i} className={cn("flex gap-3", msg.role === "user" ? "flex-row-reverse" : "flex-row")} data-testid={`message-${i}`}>
+          <div key={i} className={cn("flex gap-3", msg.role === "user" ? "flex-row-reverse" : "flex-row")}>
             <div className={cn("w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5",
               msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             )}>
               {msg.role === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
             </div>
-            <div className={cn("max-w-[80%] space-y-1", msg.role === "user" ? "items-end" : "items-start", "flex flex-col")}>
+            <div className={cn("max-w-[80%]", msg.role === "user" ? "items-end" : "items-start", "flex flex-col gap-1")}>
               <div className={cn("px-4 py-3 rounded-2xl text-sm leading-relaxed",
                 msg.role === "user"
                   ? "bg-primary text-primary-foreground rounded-tr-sm"
@@ -222,43 +190,37 @@ export default function Assistant() {
             </div>
           </div>
         )}
-
         <div ref={bottomRef} />
       </div>
 
       {/* Input */}
       <div className="px-6 py-4 border-t border-border bg-card flex-shrink-0">
-        <form onSubmit={handleSubmit} className="flex gap-3 items-end">
-          <div className="flex-1 relative">
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              placeholder="Ask about performance, predictions, or request a chart..."
-              className="w-full px-4 py-3 rounded-xl border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all"
-              disabled={mutation.isPending}
-              data-testid="input-message"
-            />
-          </div>
+        <form onSubmit={e => { e.preventDefault(); sendMessage(input); }} className="flex gap-3">
+          <input
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            placeholder="Ask about Chayma's progress..."
+            className="flex-1 px-4 py-3 rounded-xl border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all"
+            disabled={mutation.isPending}
+          />
           <button
             type="submit"
             disabled={!input.trim() || mutation.isPending}
-            data-testid="button-send"
-            className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 flex-shrink-0"
+            className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
           >
             <Send className="w-4 h-4" />
           </button>
         </form>
         {!isEmpty && (
           <div className="flex flex-wrap gap-1.5 mt-3">
-            {SUGGESTED_PROMPTS.slice(0, 3).map(p => (
+            {SUGGESTED_PROMPTS.slice(0, 3).map(({ text }) => (
               <button
-                key={p}
-                onClick={() => sendMessage(p)}
+                key={text}
+                onClick={() => sendMessage(text)}
                 disabled={mutation.isPending}
                 className="text-xs px-2.5 py-1 rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-40"
               >
-                {p.length > 35 ? p.slice(0, 34) + "…" : p}
+                {text.length > 40 ? text.slice(0, 39) + "…" : text}
               </button>
             ))}
           </div>

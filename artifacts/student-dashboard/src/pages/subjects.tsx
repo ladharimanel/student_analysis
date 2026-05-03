@@ -1,190 +1,202 @@
-import { useGetStudentScores, useGetSubjects } from "@workspace/api-client-react";
-import {
-  RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell
-} from "recharts";
-import { Star, CheckCircle, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { useGetStudentScores } from "@workspace/api-client-react";
+import { CheckCircle, AlertTriangle, XCircle, ChevronDown, ChevronUp, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from "recharts";
 
 function Skeleton({ className }: { className?: string }) {
   return <div className={cn("bg-muted animate-pulse rounded-md", className)} />;
 }
 
-function StarBar({ value, max = 3 }: { value: number; max?: number }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <div className="flex gap-0.5">
-        {Array.from({ length: max }).map((_, i) => (
-          <Star key={i} className={cn("w-3.5 h-3.5", i < Math.round(value) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30")} />
-        ))}
-      </div>
-      <span className="text-sm font-medium">{value.toFixed(2)}</span>
-    </div>
-  );
+function StatusIcon({ rate }: { rate: number }) {
+  if (rate >= 70) return <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />;
+  if (rate >= 40) return <AlertTriangle className="w-5 h-5 text-yellow-500 flex-shrink-0" />;
+  return <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />;
 }
 
-function ProgressBar({ value, color = "bg-primary" }: { value: number; color?: string }) {
-  return (
-    <div className="h-2 bg-muted rounded-full overflow-hidden w-full">
-      <div
-        className={cn("h-full rounded-full transition-all duration-700", color)}
-        style={{ width: `${Math.min(100, value)}%` }}
-      />
-    </div>
-  );
+function getStatusLabel(rate: number) {
+  if (rate >= 70) return { label: "Going well", color: "text-green-700 bg-green-50 border-green-200" };
+  if (rate >= 40) return { label: "Needs more practice", color: "text-yellow-700 bg-yellow-50 border-yellow-200" };
+  return { label: "Needs extra support", color: "text-red-700 bg-red-50 border-red-200" };
 }
 
-function Badge({ text, variant }: { text: string; variant: "strength" | "difficulty" }) {
-  if (!text || text.includes("No Strengths") || text.includes("None")) return null;
-  const items = text.split(",").map(s => s.trim()).filter(Boolean);
-  return (
-    <>
-      {items.map(item => (
-        <span key={item} className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium",
-          variant === "strength" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-        )}>
-          {variant === "strength" ? <CheckCircle className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
-          {item.replace(/_/g, " ")}
-        </span>
-      ))}
-    </>
-  );
+function getParentTip(subject_name: string, completion_rate: number, avg_stars: number, difficulties: string) {
+  if (completion_rate >= 70 && avg_stars >= 2) {
+    return `Chayma is performing well in ${subject_name}. Keep encouraging consistency.`;
+  }
+  if (completion_rate < 40) {
+    return `Chayma needs significant support in ${subject_name}. Consider extra revision sessions or asking the teacher for resources.`;
+  }
+  const hasDiff = difficulties && !difficulties.includes("None") && !difficulties.includes("No ");
+  if (hasDiff) {
+    return `Chayma has some challenges in ${subject_name}. Review exercises together or ask the teacher about specific topics that need attention.`;
+  }
+  return `Chayma is making progress in ${subject_name} but could benefit from more regular practice.`;
 }
 
-const COLORS = ["hsl(172,66%,25%)", "hsl(35,92%,55%)", "hsl(200,40%,40%)", "hsl(330,60%,50%)", "hsl(280,50%,40%)"];
+const COLORS = ["hsl(172,66%,25%)", "hsl(35,92%,55%)", "hsl(200,40%,40%)", "hsl(330,60%,50%)", "hsl(280,50%,40%)", "hsl(140,50%,35%)", "hsl(15,80%,45%)"];
 
 export default function Subjects() {
-  const { data: scores, isLoading: scoresLoading } = useGetStudentScores();
-  const { data: subjects, isLoading: subjectsLoading } = useGetSubjects();
+  const { data: scores, isLoading } = useGetStudentScores();
   const [expanded, setExpanded] = useState<number | null>(null);
 
-  if (scoresLoading || subjectsLoading) {
+  const sorted = [...(scores ?? [])].sort((a, b) => b.completion_rate - a.completion_rate);
+
+  const radarData = sorted.map(s => ({
+    subject: s.subject_name.length > 12 ? s.subject_name.slice(0, 11) + "…" : s.subject_name,
+    score: Math.round(s.completion_rate),
+  }));
+
+  const good = sorted.filter(s => s.completion_rate >= 70).length;
+  const warning = sorted.filter(s => s.completion_rate >= 40 && s.completion_rate < 70).length;
+  const concern = sorted.filter(s => s.completion_rate < 40).length;
+
+  if (isLoading) {
     return (
       <div className="p-6 space-y-4">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 rounded-xl" />
-        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
+        <Skeleton className="h-8 w-64" />
+        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
       </div>
     );
   }
 
-  const radarData = (scores ?? []).map(s => ({
-    subject: s.subject_name.length > 12 ? s.subject_name.slice(0, 11) + "…" : s.subject_name,
-    fullName: s.subject_name,
-    completion: Math.round(s.completion_rate),
-    stars: Math.round((s.avg_stars / 3) * 100),
-    accuracy: Math.max(0, Math.round(100 - (s.avg_mistakes / Math.max(1, s.avg_mistakes + 1)) * 100)),
-  }));
-
-  const comparisonData = (scores ?? []).map((s, i) => ({
-    name: s.subject_name.length > 10 ? s.subject_name.slice(0, 9) + "…" : s.subject_name,
-    completion: Math.round(s.completion_rate),
-    fill: COLORS[i % COLORS.length],
-  }));
-
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="p-6 space-y-6 max-w-4xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Subject Performance</h1>
-        <p className="text-muted-foreground text-sm mt-1">Detailed breakdown by subject area</p>
+        <h1 className="text-2xl font-bold text-foreground">Subject by Subject</h1>
+        <p className="text-muted-foreground text-sm mt-1">How Chayma is doing in each school subject</p>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Radar chart */}
+      {/* Summary pills */}
+      <div className="flex flex-wrap gap-2">
+        {good > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border bg-green-50 text-green-700 border-green-200">
+            <CheckCircle className="w-3.5 h-3.5" /> {good} subject{good !== 1 ? "s" : ""} going well
+          </span>
+        )}
+        {warning > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border bg-yellow-50 text-yellow-700 border-yellow-200">
+            <AlertTriangle className="w-3.5 h-3.5" /> {warning} need{warning === 1 ? "s" : ""} more practice
+          </span>
+        )}
+        {concern > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border bg-red-50 text-red-700 border-red-200">
+            <XCircle className="w-3.5 h-3.5" /> {concern} need{concern === 1 ? "s" : ""} extra support
+          </span>
+        )}
+      </div>
+
+      {/* Spider chart */}
+      {radarData.length > 0 && (
         <div className="bg-card border border-card-border rounded-xl p-5">
-          <h3 className="font-semibold mb-4">Skills Overview</h3>
-          <ResponsiveContainer width="100%" height={280}>
+          <h3 className="font-semibold mb-1 text-foreground">At a Glance</h3>
+          <p className="text-xs text-muted-foreground mb-4">The wider the shape, the more work Chayma has completed</p>
+          <ResponsiveContainer width="100%" height={260}>
             <RadarChart data={radarData}>
               <PolarGrid stroke="hsl(var(--border))" />
               <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-              <Radar name="Completion" dataKey="completion" stroke="hsl(172,66%,25%)" fill="hsl(172,66%,25%)" fillOpacity={0.2} strokeWidth={2} />
-              <Radar name="Stars" dataKey="stars" stroke="hsl(35,92%,55%)" fill="hsl(35,92%,55%)" fillOpacity={0.2} strokeWidth={2} />
-              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8 }} />
+              <Radar dataKey="score" stroke="hsl(172,66%,25%)" fill="hsl(172,66%,25%)" fillOpacity={0.25} strokeWidth={2} />
+              <Tooltip
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+                formatter={(v: number) => [`${v}% completed`, "Progress"]}
+              />
             </RadarChart>
           </ResponsiveContainer>
-          <div className="flex justify-center gap-6 mt-2">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-3 h-0.5 bg-primary" /> Completion %
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-3 h-0.5 bg-yellow-500" /> Stars %
-            </div>
-          </div>
         </div>
+      )}
 
-        {/* Completion comparison */}
-        <div className="bg-card border border-card-border rounded-xl p-5">
-          <h3 className="font-semibold mb-4">Completion Rate by Subject</h3>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={comparisonData} layout="vertical" margin={{ left: 10, right: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={v => `${v}%`} />
-              <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={60} />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8 }}
-                formatter={(v: number) => [`${v}%`, "Completion"]}
-              />
-              <Bar dataKey="completion" radius={[0, 6, 6, 0]}>
-                {comparisonData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Subject cards */}
+      {/* Subject cards — sorted best to worst */}
       <div className="space-y-3">
-        {(scores ?? []).map((subject, idx) => {
-          const isExpanded = expanded === subject.subject_id;
-          const completionColor = subject.completion_rate >= 70 ? "bg-green-500" : subject.completion_rate >= 40 ? "bg-yellow-500" : "bg-red-500";
+        {sorted.map((subject, idx) => {
+          const isOpen = expanded === subject.subject_id;
+          const { label, color } = getStatusLabel(subject.completion_rate);
+          const tip = getParentTip(subject.subject_name, subject.completion_rate, subject.avg_stars, subject.difficulties);
+          const barColor = subject.completion_rate >= 70 ? "bg-green-500" : subject.completion_rate >= 40 ? "bg-yellow-400" : "bg-red-500";
+
           return (
-            <div key={subject.subject_id} className="bg-card border border-card-border rounded-xl overflow-hidden hover:shadow-md transition-shadow duration-200" data-testid={`subject-card-${subject.subject_id}`}>
+            <div key={subject.subject_id} className="bg-card border border-card-border rounded-xl overflow-hidden">
               <button
-                className="w-full flex items-center gap-4 p-5 text-left"
-                onClick={() => setExpanded(isExpanded ? null : subject.subject_id)}
+                className="w-full p-5 flex items-center gap-4 text-left hover:bg-muted/30 transition-colors"
+                onClick={() => setExpanded(isOpen ? null : subject.subject_id)}
               >
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
-                  style={{ backgroundColor: COLORS[idx % COLORS.length] }}>
-                  {(idx + 1)}
-                </div>
+                <StatusIcon rate={subject.completion_rate} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <h3 className="font-semibold text-foreground" lang="ar">{subject.subject_name}</h3>
-                    <StarBar value={subject.avg_stars} />
+                    <span className="font-semibold text-foreground" lang="ar">{subject.subject_name}</span>
+                    <span className={cn("text-xs font-medium px-2.5 py-0.5 rounded-full border", color)}>{label}</span>
                   </div>
                   <div className="mt-2 space-y-1">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>Completion</span>
-                      <span>{subject.completion_rate.toFixed(0)}%</span>
+                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                      <div className={cn("h-full rounded-full transition-all duration-700", barColor)}
+                        style={{ width: `${Math.min(100, subject.completion_rate)}%` }} />
                     </div>
-                    <ProgressBar value={subject.completion_rate} color={completionColor} />
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{Math.round(subject.completion_rate)}% of exercises completed</span>
+                      <div className="flex gap-0.5">
+                        {Array.from({ length: 3 }).map((_, j) => (
+                          <Star key={j} className={cn("w-3 h-3", j < Math.round(subject.avg_stars) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/25")} />
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div className="text-muted-foreground">
-                  {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                <div className="text-muted-foreground flex-shrink-0">
+                  {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
               </button>
 
-              {isExpanded && (
-                <div className="px-5 pb-5 border-t border-border pt-4 space-y-4">
-                  <div className="grid sm:grid-cols-3 gap-4 text-sm">
-                    <div className="bg-muted/50 rounded-lg p-3">
-                      <p className="text-muted-foreground text-xs">Total Attempts</p>
-                      <p className="font-bold text-lg">{subject.total_attempts}</p>
+              {isOpen && (
+                <div className="px-5 pb-5 border-t border-border">
+                  <div className="pt-4 space-y-4">
+                    {/* Parent tip */}
+                    <div className="bg-primary/5 border border-primary/15 rounded-lg p-3">
+                      <p className="text-xs font-semibold text-primary mb-1">Parent note</p>
+                      <p className="text-sm text-foreground">{tip}</p>
                     </div>
-                    <div className="bg-muted/50 rounded-lg p-3">
-                      <p className="text-muted-foreground text-xs">Completed</p>
-                      <p className="font-bold text-lg text-green-600">{subject.completed_attempts}</p>
+
+                    {/* Stats in plain language */}
+                    <div className="grid grid-cols-3 gap-3 text-center text-sm">
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-xl font-bold text-foreground">{subject.completed_attempts}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">exercises done</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-xl font-bold text-foreground">{subject.total_attempts - subject.completed_attempts}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">not yet done</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-xl font-bold text-foreground">{subject.avg_stars.toFixed(1)}/3</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">avg. stars</p>
+                      </div>
                     </div>
-                    <div className="bg-muted/50 rounded-lg p-3">
-                      <p className="text-muted-foreground text-xs">Avg Mistakes</p>
-                      <p className="font-bold text-lg text-destructive">{subject.avg_mistakes.toFixed(1)}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge text={subject.strengths} variant="strength" />
-                    <Badge text={subject.difficulties} variant="difficulty" />
+
+                    {/* Strengths */}
+                    {subject.strengths && !subject.strengths.toLowerCase().includes("no strength") && (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground mb-1.5">What Chayma does well</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {subject.strengths.split(",").filter(Boolean).map(s => (
+                            <span key={s.trim()} className="text-xs px-2 py-0.5 bg-green-50 text-green-700 border border-green-200 rounded-full">
+                              {s.trim().replace(/_/g, " ")}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Difficulties */}
+                    {subject.difficulties && !subject.difficulties.toLowerCase().includes("none") && (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground mb-1.5">Areas to work on</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {subject.difficulties.split(",").filter(Boolean).map(d => (
+                            <span key={d.trim()} className="text-xs px-2 py-0.5 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-full">
+                              {d.trim().replace(/_/g, " ")}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
