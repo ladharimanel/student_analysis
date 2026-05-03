@@ -3,13 +3,17 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Student Analytics Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: student
+    description: Student data endpoints
+  - name: ai
+    description: AI assistant endpoints
 paths:
   /healthz:
     get:
@@ -24,6 +28,138 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /student/profile:
+    get:
+      operationId: getStudentProfile
+      tags: [student]
+      summary: Get student profile and summary stats
+      responses:
+        "200":
+          description: Student profile data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentProfile"
+
+  /student/scores:
+    get:
+      operationId: getStudentScores
+      tags: [student]
+      summary: Get aggregated scores by subject
+      responses:
+        "200":
+          description: List of subject scores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectScore"
+
+  /student/score-history:
+    get:
+      operationId: getScoreHistory
+      tags: [student]
+      summary: Get score history timeline
+      parameters:
+        - name: subject_id
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Score history entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScoreHistoryEntry"
+
+  /student/subjects:
+    get:
+      operationId: getSubjects
+      tags: [student]
+      summary: Get list of subjects with performance stats
+      responses:
+        "200":
+          description: Subject list with stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectStats"
+
+  /student/weekly-engagement:
+    get:
+      operationId: getWeeklyEngagement
+      tags: [student]
+      summary: Get weekly exercise engagement data
+      responses:
+        "200":
+          description: Weekly engagement data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeeklyEngagement"
+
+  /student/study-time:
+    get:
+      operationId: getStudyTimeDistribution
+      tags: [student]
+      summary: Get study time distribution by period
+      responses:
+        "200":
+          description: Study time distribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyTimeDistribution"
+
+  /student/predictions:
+    get:
+      operationId: getStudentPredictions
+      tags: [student]
+      summary: Get AI-generated performance predictions per subject
+      responses:
+        "200":
+          description: Predictions for each subject
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectPrediction"
+
+  /ai/chat:
+    post:
+      operationId: aiChat
+      tags: [ai]
+      summary: Chat with AI assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiChatRequest"
+      responses:
+        "200":
+          description: AI response with optional chart data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAssistantReply"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +170,322 @@ components:
       required:
         - status
 
+    StudentProfile:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        name:
+          type: string
+        gender:
+          type: string
+        total_exercises:
+          type: integer
+        average_stars:
+          type: number
+        average_mistakes:
+          type: number
+        completion_rate:
+          type: number
+        average_focus_score:
+          type: number
+        average_success_rate_stars:
+          type: number
+        average_success_rate_time:
+          type: number
+        average_mistake_percentage:
+          type: number
+        total_usage_time:
+          type: integer
+        total_exercise_time:
+          type: integer
+        daily_study_time:
+          type: integer
+        daily_exercise_time:
+          type: integer
+        preferred_study_time:
+          type: string
+        preferred_study_day:
+          type: string
+        general_consistency:
+          type: string
+        general_analysis:
+          type: string
+        mistakes_analysis:
+          type: string
+        stars_analysis:
+          type: string
+        exercise_weekly_engagement:
+          type: string
+        user_engagement:
+          type: string
+        average_session_study_time:
+          type: integer
+        average_session_exercise_time:
+          type: integer
+      required:
+        - user_id
+        - name
+        - gender
+        - total_exercises
+        - average_stars
+        - average_mistakes
+        - completion_rate
+        - average_focus_score
+        - average_success_rate_stars
+        - average_success_rate_time
+        - average_mistake_percentage
+        - total_usage_time
+        - total_exercise_time
+        - daily_study_time
+        - daily_exercise_time
+        - preferred_study_time
+        - preferred_study_day
+        - general_consistency
+        - general_analysis
+        - mistakes_analysis
+        - stars_analysis
+        - exercise_weekly_engagement
+        - user_engagement
+        - average_session_study_time
+        - average_session_exercise_time
+
+    SubjectScore:
+      type: object
+      properties:
+        subject_id:
+          type: integer
+        subject_name:
+          type: string
+        total_attempts:
+          type: integer
+        completed_attempts:
+          type: integer
+        avg_score:
+          type: number
+        avg_stars:
+          type: number
+        avg_mistakes:
+          type: number
+        completion_rate:
+          type: number
+        strengths:
+          type: string
+        difficulties:
+          type: string
+      required:
+        - subject_id
+        - subject_name
+        - total_attempts
+        - completed_attempts
+        - avg_score
+        - avg_stars
+        - avg_mistakes
+        - completion_rate
+        - strengths
+        - difficulties
+
+    ScoreHistoryEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        score:
+          type: integer
+        stars:
+          type: integer
+        nb_mistakes:
+          type: integer
+        is_done:
+          type: boolean
+        time_seconds:
+          type: integer
+        subject_id:
+          type: ["integer", "null"]
+        subject_name:
+          type: ["string", "null"]
+        chapter_name:
+          type: ["string", "null"]
+      required:
+        - id
+        - date
+        - score
+        - stars
+        - nb_mistakes
+        - is_done
+        - time_seconds
+        - subject_id
+        - subject_name
+        - chapter_name
+
+    SubjectStats:
+      type: object
+      properties:
+        subject_id:
+          type: integer
+        subject_name:
+          type: string
+        completion_rate:
+          type: number
+        avg_stars:
+          type: number
+        strengths:
+          type: string
+        difficulties:
+          type: string
+        total_exercises:
+          type: integer
+      required:
+        - subject_id
+        - subject_name
+        - completion_rate
+        - avg_stars
+        - strengths
+        - difficulties
+        - total_exercises
+
+    WeeklyEngagement:
+      type: object
+      properties:
+        week:
+          type: string
+        exercises_count:
+          type: integer
+        completed_count:
+          type: integer
+        avg_stars:
+          type: number
+        total_time_seconds:
+          type: integer
+      required:
+        - week
+        - exercises_count
+        - completed_count
+        - avg_stars
+        - total_time_seconds
+
+    StudyTimeDistribution:
+      type: object
+      properties:
+        morning:
+          type: integer
+        afternoon:
+          type: integer
+        night:
+          type: integer
+        weekday:
+          type: integer
+        weekend:
+          type: integer
+        holiday:
+          type: integer
+      required:
+        - morning
+        - afternoon
+        - night
+        - weekday
+        - weekend
+        - holiday
+
+    SubjectPrediction:
+      type: object
+      properties:
+        subject_id:
+          type: integer
+        subject_name:
+          type: string
+        current_avg_stars:
+          type: number
+        predicted_avg_stars:
+          type: number
+        trend:
+          type: string
+        confidence:
+          type: number
+        recommendation:
+          type: string
+      required:
+        - subject_id
+        - subject_name
+        - current_avg_stars
+        - predicted_avg_stars
+        - trend
+        - confidence
+        - recommendation
+
+    AiChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required:
+        - role
+        - content
+
+    AiChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiChatMessage"
+      required:
+        - message
+
+    ChartDataPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: number
+        secondary:
+          type: ["number", "null"]
+      required:
+        - label
+        - value
+        - secondary
+
+    ChartData:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [bar, line, pie, radar]
+        title:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        x_label:
+          type: ["string", "null"]
+        y_label:
+          type: ["string", "null"]
+      required:
+        - type
+        - title
+        - data
+        - x_label
+        - y_label
+
+    AiAssistantReply:
+      type: object
+      properties:
+        message:
+          type: string
+        chart:
+          nullable: true
+          oneOf:
+            - $ref: "#/components/schemas/ChartData"
+            - type: "null"
+      required:
+        - message
+        - chart
